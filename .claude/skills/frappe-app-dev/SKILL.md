@@ -33,6 +33,22 @@ description: >-
   headers, README/SETUP updates, structural conventions) — a lightweight
   self-check, not the full review.
 
+## Security rules for code
+
+- Give every `@frappe.whitelist` `methods=[...]` and a type hint on every parameter. GET requests do not commit, and hints are how Frappe validates arguments.
+- `frappe.qb.get_query` defaults to `ignore_permissions=True`. Pass `False` in user-facing code.
+- A `has_permission` hook must return `True` or `False`. Frappe treats `None` as a denial, so return `True` for users the hook does not restrict.
+
+Before you end a task, scan the files you changed with Frappe's semgrep rules. They cover type hints, guest access, SQL injection, manual commits, translations, and more:
+
+```sh
+R=/tmp/frappe-semgrep-rules
+git -C $R pull -q 2>/dev/null || git clone -q --depth 1 https://github.com/frappe/semgrep-rules.git $R
+uvx semgrep scan --config $R/rules <files you changed>
+```
+
+Fix findings on the lines you changed. Report older findings in those files without fixing them. A clean scan does not cover the `get_query` and `has_permission` points above.
+
 ## Flow Selection
 
 Determine which flow applies, then read ONLY the relevant file:
